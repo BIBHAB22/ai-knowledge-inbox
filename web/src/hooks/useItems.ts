@@ -5,6 +5,8 @@ export function useItems() {
   const [items, setItems] = useState<Item[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  /** The item saved most recently in this visit, so the list can point it out. */
+  const [lastAddedId, setLastAddedId] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     setIsLoading(true);
@@ -23,10 +25,12 @@ export function useItems() {
   }, [reload]);
 
   /** Rejects on failure so the form can show the error next to the input. */
-  const addItem = useCallback(async (request: IngestRequest) => {
+  const addItem = useCallback(async (request: IngestRequest): Promise<Item> => {
     const { item } = await api.ingest(request);
     setItems((current) => [item, ...current]);
+    setLastAddedId(item.id);
+    return item;
   }, []);
 
-  return { items, isLoading, loadError, reload, addItem };
+  return { items, isLoading, loadError, reload, addItem, lastAddedId };
 }

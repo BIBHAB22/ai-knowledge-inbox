@@ -29,6 +29,15 @@ describe("page extraction", () => {
     expect((await fetchLocalPage(url)).content).toBe("Read this before you start\nThen rest");
   });
 
+  it("drops page chrome marked as not for print, and dropdown menus", async () => {
+    const url = await startServer((_req, res) => {
+      res.setHeader("content-type", "text/html");
+      res.end(`<title>T</title><main><div class="vector-dropdown"><span>Edit links</span></div>
+        <div class="noprint">From Wikipedia, the free encyclopedia</div><p>Otters are mammals.</p></main>`);
+    });
+    expect((await fetchLocalPage(url)).content).toBe("Otters are mammals.");
+  });
+
   it("follows redirects", async () => {
     const url = await startServer((req, res) => {
       if (req.url === "/old") return void res.writeHead(302, { location: "/new" }).end();

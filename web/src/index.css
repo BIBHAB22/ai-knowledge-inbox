@@ -2,9 +2,22 @@
 
 @layer base {
   body {
-    @apply bg-stone-50 text-stone-900 antialiased;
+    @apply bg-slate-50 text-slate-900 antialiased;
   }
   button:not(:disabled) {
     cursor: pointer;
+  }
+}
+
+/* A brief glow on an item that was just saved, so the eye finds it. */
+@keyframes just-added {
+  from {
+    background-color: var(--color-indigo-100);
+  }
+}
+
+@utility animate-just-added {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: just-added 2.5s ease-out;
   }
 }

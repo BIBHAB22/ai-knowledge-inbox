@@ -1,41 +1,54 @@
+import { Library, MessageSquareText, Plus } from "lucide-react";
 import { AddItemForm } from "./components/AddItemForm.tsx";
 import { AskPanel } from "./components/AskPanel.tsx";
+import { Header } from "./components/Header.tsx";
 import { ItemList } from "./components/ItemList.tsx";
-import { useIsOffline } from "./hooks/useIsOffline.ts";
+import { Panel } from "./components/ui.tsx";
 import { useItems } from "./hooks/useItems.ts";
+import { useProvider } from "./hooks/useProvider.ts";
 
 export function App() {
-  const { items, isLoading, loadError, reload, addItem } = useItems();
-  const isOffline = useIsOffline();
+  const { items, isLoading, loadError, reload, addItem, lastAddedId } = useItems();
+  const provider = useProvider();
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <header className="mb-8 space-y-3">
-        <h1 className="text-2xl font-semibold">AI Knowledge Inbox</h1>
-        {isOffline && (
-          <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            Offline mode: search matches keywords and answers are quoted from your sources. Add a
-            Gemini or OpenAI key to .env for semantic search and written answers.
-          </p>
-        )}
-      </header>
+    <div className="min-h-screen bg-linear-to-b from-indigo-50/70 to-slate-50 to-40%">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+        <Header provider={provider} />
 
-      <main className="grid gap-10 md:grid-cols-[2fr_3fr]">
-        <div className="min-w-0 space-y-8">
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold">Save something</h2>
+        <main className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <Panel title="Add to your inbox" icon={<Plus className="size-4.5" />}>
             <AddItemForm onAdd={addItem} />
-          </section>
-          <section className="space-y-2">
-            <h2 className="text-lg font-semibold">Saved items</h2>
-            <ItemList items={items} isLoading={isLoading} error={loadError} onRetry={reload} />
-          </section>
-        </div>
-        <section className="min-w-0 space-y-3">
-          <h2 className="text-lg font-semibold">Ask your inbox</h2>
-          <AskPanel />
-        </section>
-      </main>
+          </Panel>
+
+          {/* Beside the other panels on wide screens, between them on narrow ones. */}
+          <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <Panel title="Ask your inbox" icon={<MessageSquareText className="size-4.5" />}>
+              <AskPanel hasItems={items.length > 0} />
+            </Panel>
+          </div>
+
+          <Panel
+            title="Saved"
+            icon={<Library className="size-4.5" />}
+            aside={
+              items.length > 0 && (
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                  {items.length}
+                </span>
+              )
+            }
+          >
+            <ItemList
+              items={items}
+              isLoading={isLoading}
+              error={loadError}
+              onRetry={reload}
+              highlightId={lastAddedId}
+            />
+          </Panel>
+        </main>
+      </div>
     </div>
   );
 }

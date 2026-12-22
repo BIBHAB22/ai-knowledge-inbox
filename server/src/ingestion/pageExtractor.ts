@@ -6,8 +6,14 @@ export interface ExtractedPage {
   content: string;
 }
 
-const NON_CONTENT =
-  "script, style, noscript, template, svg, iframe, form, button, nav, [role=navigation], aside, footer, body > header, [hidden], [aria-hidden=true]";
+const NON_CONTENT = [
+  "script, style, noscript, template, svg, iframe, form, button",
+  "nav, [role=navigation], aside, footer, body > header, [hidden], [aria-hidden=true]",
+  // Sites mark page chrome they leave out of printouts, such as "From Wikipedia, the free encyclopedia".
+  ".noprint, .no-print, .d-print-none",
+  // Menus that open on click, such as language pickers.
+  "[class*=dropdown]",
+].join(", ");
 const BLOCKS =
   "p, div, section, article, main, h1, h2, h3, h4, h5, h6, ul, ol, table, blockquote, pre, figure, dl";
 const LINES = "li, tr, br, dt, dd";
