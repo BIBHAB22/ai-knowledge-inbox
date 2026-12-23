@@ -19,7 +19,7 @@ export interface AnswerGenerator {
 }
 
 export interface AiProvider {
-  name: "gemini" | "openai" | "offline";
+  name: "gemini" | "offline";
   embedder: Embedder;
   answerGenerator: AnswerGenerator;
 }

@@ -21,7 +21,7 @@ const { app, ingestion } = createApp({
 if (config.ai.provider === "offline") {
   logger.warn(
     { event: "offline_mode" },
-    "no AI key: using keyword matching and quoted answers. Set GEMINI_API_KEY or OPENAI_API_KEY for real RAG",
+    "no AI key: using keyword matching and quoted answers. Set GEMINI_API_KEY for real RAG",
   );
 }
 

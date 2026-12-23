@@ -2,7 +2,7 @@
 
 Save notes and web pages, then ask questions about them. Answers come from your saved content only, and cite the passages they used.
 
-**Stack:** Node, Express, TypeScript, SQLite, Gemini or OpenAI, React, Tailwind.
+**Stack:** Node, Express, TypeScript, SQLite, Gemini, React, Tailwind.
 
 ## Run it
 
@@ -16,7 +16,7 @@ npm run dev                                   # open http://localhost:5173
 
 `.env` is ignored by git, so your key stays on your computer.
 
-A Gemini key is free from [Google AI Studio](https://aistudio.google.com/apikey). The free tier has request limits, shown on your [AI Studio rate limit page](https://aistudio.google.com/rate-limit). In December 2026 they were 15 answers a minute and 500 a day for `gemini-3.5-flash-lite`, and 100 embeddings a minute and 1,000 a day for `gemini-embedding-001`. Each chunk appears to count as one embedding, so that is roughly 30 average web pages a day, and a page longer than about 80,000 characters may not save at all. Daily limits reset at midnight Pacific time. On the free tier, Google may also use what you save and ask to improve its products, so don't save anything private. An `OPENAI_API_KEY` works too.
+A Gemini key is free from [Google AI Studio](https://aistudio.google.com/apikey). The free tier has request limits, shown on your [AI Studio rate limit page](https://aistudio.google.com/rate-limit). In December 2026 they were 15 answers a minute and 500 a day for `gemini-3.5-flash-lite`, and 100 embeddings a minute and 1,000 a day for `gemini-embedding-001`. Each chunk appears to count as one embedding, so that is roughly 30 average web pages a day, and a page longer than about 80,000 characters may not save at all. Daily limits reset at midnight Pacific time. On the free tier, Google may also use what you save and ask to improve its products, so don't save anything private.
 
 **No API key?** Skip the `.env` step and the app runs in offline mode. Everything still works; see [With or without an API key](#with-or-without-an-api-key) for what changes.
 
@@ -35,7 +35,7 @@ The key is optional. It only changes the two AI steps: turning text into vectors
 - **Embedding:** text is lowercased, split into words, stripped of stop words and lightly stemmed, so "chunks" matches "chunk". Each word is hashed (FNV-1a) into one of 1,024 slots, and the counts are log-damped. The result is stored and searched exactly like a Gemini vector.
 - **Answering:** the retrieved passages are split into sentences, and the up to 3 sentences that share the most words with the question are quoted, each with its `[n]` citation.
 
-**With a key**, Gemini (or OpenAI) does those two steps:
+**With a key**, Gemini does those two steps:
 
 - **Search by meaning:** "How do these animals stay together at night?" finds a note saying "Otters hold hands while sleeping", although no words are shared.
 - **Written answers:** the model combines facts from several notes and pages into one direct answer, citing each fact.
@@ -58,13 +58,9 @@ All settings are optional and go in `.env` as `NAME=value`, one per line.
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | | Uses Gemini for embeddings and answers |
-| `OPENAI_API_KEY` | | Uses OpenAI instead (paid) |
-| `AI_PROVIDER` | `gemini` if its key is set, then `openai`, else `offline` | Forces `gemini`, `openai` or `offline` |
+| `AI_PROVIDER` | `gemini` if its key is set, else `offline` | Forces `gemini` or `offline` |
 | `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-001` | |
 | `GEMINI_CHAT_MODEL` | `gemini-3.5-flash-lite` | |
-| `OPENAI_EMBEDDING_MODEL` | `text-embedding-3-small` | |
-| `OPENAI_CHAT_MODEL` | `gpt-6-luna` | |
-| `OPENAI_BASE_URL` | OpenAI | Any OpenAI-compatible server, such as Ollama at `http://localhost:11434/v1` |
 | `HOST` | `127.0.0.1` | Local only by default, because the API has no authentication |
 | `PORT` | `3001` | API port |
 | `DATABASE_PATH` | `./server/data/inbox.db` | SQLite file |
@@ -82,7 +78,7 @@ server/src/
   http/        routes, validation, error handling, request logging, API types (contract.ts)
   ingestion/   page fetching, text extraction, chunking
   rag/         retrieval + generation, citation checking
-  ai/          provider interface, hosted (Gemini, OpenAI) and offline implementations, prompt
+  ai/          provider interface, Gemini and offline implementations, prompt
   db/          SQLite schema, items, vector search
 web/src/
   api/         typed client, sharing its types with the server
@@ -125,9 +121,9 @@ All errors have the same shape. `requestId` matches the server logs and the `x-r
 
 **Ingestion is synchronous.** The request returns once the item is searchable, so there are no job states to poll and failures appear right where the user acted. The cost is a slower response for long pages, and no automatic retry if the server stops midway.
 
-**Weak matches are dropped before the LLM is called.** If no chunk passes a minimum similarity, the API returns `answer: null` instead of inviting the model to guess. Each provider has its own cutoff because their scores are spread differently. For Gemini I measured nine test questions: unrelated ones scored at most 0.51 and correct matches at least 0.65, so the cutoff is 0.6. That is a small sample and should be re-checked on real data. The OpenAI cutoff (0.2) is a starting point I have not measured.
+**Weak matches are dropped before the LLM is called.** If no chunk passes a minimum similarity, the API returns `answer: null` instead of inviting the model to guess. Each embedding model spreads its scores differently, so the cutoff is set per provider. For Gemini I measured nine test questions: unrelated ones scored at most 0.51 and correct matches at least 0.65, so the cutoff is 0.6. That is a small sample and should be re-checked on real data.
 
-**One client for Gemini and OpenAI.** Gemini offers an OpenAI-compatible API, so both share one implementation and differ only in configuration. For answers I use `gemini-3.5-flash-lite`: in testing, `gemini-helium` took 30–36 seconds per answer and its free tier allowed only 20 requests a day, while Flash-Lite answered in about a second. I use `gemini-embedding-001` because the newer `gemini-embedding-2` merges a list of texts into a single vector, which would need one request per chunk. Changing the provider re-embeds saved items on the next start, because vectors from different models cannot be compared.
+**Gemini through the openai SDK.** Gemini offers an OpenAI-compatible endpoint, so the app calls it with the official `openai` npm package, which already handles timeouts and retries. No OpenAI account or key is involved. The AI sits behind a small interface, so another provider could be added as one new file. For answers I use `gemini-3.5-flash-lite`: in testing, `gemini-helium` took 30–36 seconds per answer and its free tier allowed only 20 requests a day, while Flash-Lite answered in about a second. I use `gemini-embedding-001` because the newer `gemini-embedding-2` merges a list of texts into a single vector, which would need one request per chunk. Changing the provider re-embeds saved items on the next start, because vectors from different models cannot be compared.
 
 **Few retries.** Provider calls are retried once, with a 60-second timeout. Retries help with brief outages, but on a free tier each one uses up quota, and a rate-limit error gets its own status (429) so the user knows waiting is the fix.
 

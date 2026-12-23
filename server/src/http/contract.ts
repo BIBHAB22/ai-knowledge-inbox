@@ -56,7 +56,7 @@ export interface QueryResponse {
 
 export interface HealthResponse {
   status: "ok";
-  aiProvider: "gemini" | "openai" | "offline";
+  aiProvider: "gemini" | "offline";
 }
 
 export type ErrorCode =

@@ -1,9 +1,9 @@
 import { json } from "node:stream/consumers";
 import { describe, expect, it } from "vitest";
-import { createOpenAiCompatibleProvider } from "../src/ai/openAiCompatibleProvider.ts";
+import { createGeminiProvider } from "../src/ai/geminiProvider.ts";
 import { startServer } from "./helpers.ts";
 
-/** Runs the real SDK against a local server that mimics the OpenAI API. */
+/** Runs the real SDK against a local server that mimics Gemini's OpenAI-compatible API. */
 async function createProvider(
   respond: (path: string, body: any) => { status?: number; body: unknown },
 ) {
@@ -12,18 +12,17 @@ async function createProvider(
     res.writeHead(result.status ?? 200, { "content-type": "application/json", "retry-after-ms": "1" });
     res.end(JSON.stringify(result.body));
   });
-  return createOpenAiCompatibleProvider({
+  return createGeminiProvider({
     provider: "gemini",
     apiKey: "test",
     baseUrl,
     embeddingModel: "embed",
     chatModel: "chat",
     minScore: 0.5,
-    reasoningEffort: "low",
   });
 }
 
-describe("OpenAI-compatible provider", () => {
+describe("Gemini provider", () => {
   it("batches embeddings and keeps them in order", async () => {
     const batchSizes: number[] = [];
     const { embedder } = await createProvider((_path, { input }) => {

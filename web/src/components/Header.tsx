@@ -3,7 +3,6 @@ import type { Provider } from "../hooks/useProvider.ts";
 
 const PROVIDER_LABELS: Record<Provider, string> = {
   gemini: "Gemini",
-  openai: "OpenAI",
   offline: "Offline mode",
 };
 
@@ -26,7 +25,7 @@ export function Header({ provider }: { provider: Provider | null }) {
       {provider === "offline" && (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <strong className="font-medium">Offline mode.</strong> Search matches keywords and answers
-          are quoted from your sources. Add a Gemini or OpenAI key to <code>.env</code> for semantic
+          are quoted from your sources. Add a Gemini key to <code>.env</code> for semantic
           search and written answers.
         </p>
       )}

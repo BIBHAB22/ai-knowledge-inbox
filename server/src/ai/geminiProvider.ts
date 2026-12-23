@@ -4,15 +4,18 @@ import { AppError } from "../errors.ts";
 import { buildUserPrompt, SYSTEM_PROMPT } from "./prompt.ts";
 import type { AiProvider } from "./types.ts";
 
-/** Gemini accepts at most 100 texts per request; OpenAI allows more. */
+/** Gemini accepts at most 100 texts per request. */
 const EMBEDDING_BATCH_SIZE = 100;
 /** Generous, because a request that times out still counts against the quota. */
 const REQUEST_TIMEOUT_MS = 60_000;
 
-type HostedAiConfig = Exclude<AiConfig, { provider: "offline" }>;
+type GeminiConfig = Extract<AiConfig, { provider: "gemini" }>;
 
-/** Works with OpenAI and any service that offers the same API, such as Gemini. */
-export function createOpenAiCompatibleProvider(options: HostedAiConfig): AiProvider {
+/**
+ * Calls Gemini through its OpenAI-compatible endpoint, which lets the well-tested
+ * openai SDK handle requests, timeouts and retries.
+ */
+export function createGeminiProvider(options: GeminiConfig): AiProvider {
   const client = new OpenAI({
     apiKey: options.apiKey,
     baseURL: options.baseUrl,
@@ -52,7 +55,9 @@ export function createOpenAiCompatibleProvider(options: HostedAiConfig): AiProvi
         const completion = await callApi(() =>
           client.chat.completions.create({
             model: options.chatModel,
-            reasoning_effort: options.reasoningEffort,
+            // Answering from a few given passages needs little reasoning, and the default
+            // level made larger Gemini models take over 30 seconds.
+            reasoning_effort: "low",
             messages: [
               { role: "system", content: SYSTEM_PROMPT },
               { role: "user", content: buildUserPrompt(question, passages) },
