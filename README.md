@@ -18,13 +18,38 @@ npm run dev                                   # open http://localhost:5173
 
 A Gemini key is free from [Google AI Studio](https://aistudio.google.com/apikey). The free tier has request limits, shown on your [AI Studio rate limit page](https://aistudio.google.com/rate-limit). In December 2026 they were 15 answers a minute and 500 a day for `gemini-3.5-flash-lite`, and 100 embeddings a minute and 1,000 a day for `gemini-embedding-001`. Each chunk appears to count as one embedding, so that is roughly 30 average web pages a day, and a page longer than about 80,000 characters may not save at all. Daily limits reset at midnight Pacific time. On the free tier, Google may also use what you save and ask to improve its products, so don't save anything private. An `OPENAI_API_KEY` works too.
 
-**No API key?** Skip the `.env` step. The app then runs in offline mode, which exercises the whole pipeline but matches keywords instead of meaning, and quotes sentences instead of writing answers. The UI shows a banner when this mode is on. If you add a key later, saved items are re-embedded on the next start.
+**No API key?** Skip the `.env` step and the app runs in offline mode. Everything still works; see [With or without an API key](#with-or-without-an-api-key) for what changes.
 
 | Command | What it does |
 | --- | --- |
 | `npm test` | Server tests. No key or network needed. |
 | `npm run typecheck` | Type-checks the server and web app |
 | `npm run build && npm start` | Production build, served with the API at http://localhost:3001 |
+
+### With or without an API key
+
+The key is optional. It only changes the two AI steps: turning text into vectors (embedding) and writing the answer. Fetching pages, chunking, storage, top-K search and citation checking are the same code in both modes. Offline mode is there so anyone can run and grade the app with no account, cost or rate limits, and so the tests are deterministic.
+
+**Offline mode** (`server/src/ai/offlineProvider.ts`) needs no key and no AI service:
+
+- **Embedding:** text is lowercased, split into words, stripped of stop words and lightly stemmed, so "chunks" matches "chunk". Each word is hashed (FNV-1a) into one of 1,024 slots, and the counts are log-damped. The result is stored and searched exactly like a Gemini vector.
+- **Answering:** the retrieved passages are split into sentences, and the up to 3 sentences that share the most words with the question are quoted, each with its `[n]` citation.
+
+**With a key**, Gemini (or OpenAI) does those two steps:
+
+- **Search by meaning:** "How do these animals stay together at night?" finds a note saying "Otters hold hands while sleeping", although no words are shared.
+- **Written answers:** the model combines facts from several notes and pages into one direct answer, citing each fact.
+- **Honest "nothing found":** only chunks scoring at least 0.6 reach the model, and it is told to answer from the sources alone, so unrelated questions get no answer instead of a forced one.
+
+| | Offline | With a key |
+| --- | --- | --- |
+| Save notes and URLs | Yes | Yes |
+| Find by the same words | Yes | Yes |
+| Find by meaning or different wording | No | Yes |
+| Answers | Quoted sentences | Written, combined, cited |
+| Needs | Nothing | A free Gemini key |
+
+Saving a URL needs internet access in both modes, because the server downloads the page itself. The UI shows a banner while offline mode is on. Each vector is tagged with the model that made it, so if you add a key later, saved items are re-embedded on the next start and the two kinds of vector are never compared.
 
 ### Settings
 
